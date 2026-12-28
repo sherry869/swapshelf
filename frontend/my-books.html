@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Books | SwapShelf</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <a href="index.html" class="logo">SwapShelf</a>
+
+        <nav class="nav-links" aria-label="Primary Navigation">
+            <a href="index.html">Browse Books</a>
+            <a href="my-books.html" class="active">My Books</a>
+            <a href="requests.html">My Requests</a>
+        </nav>
+
+        <div id="authControls" class="auth-controls"></div>
+    </header>
+
+    <main class="dashboard">
+        <section class="page-heading">
+            <p class="eyebrow">YOUR COLLECTION</p>
+            <h1>My Books</h1>
+            <p>Share books you've finished, manage incoming requests, and complete exchanges.</p>
+        </section>
+
+        <div id="myBooksAuthGate" class="auth-gate-card" style="display: none;">
+            <h2>Sign in to manage your books</h2>
+            <p>Log in or create a student account to list books and review incoming swap requests.</p>
+            <div class="auth-gate-actions">
+                <button type="button" class="btn btn-primary" onclick="openAuthModal('login')">Log In</button>
+                <button type="button" class="btn btn-outline" onclick="openAuthModal('register')">Create Account</button>
+            </div>
+        </div>
+
+        <div id="myBooksContent" style="display: none;">
+            <section class="add-book-section">
+                <h2>List a Book</h2>
+
+                <form id="addBookForm">
+                    <div class="form-field">
+                        <label for="bookTitle">Book Title</label>
+                        <input
+                            type="text"
+                            id="bookTitle"
+                            placeholder="e.g., The Alchemist"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-field">
+                        <label for="bookAuthor">Author</label>
+                        <input
+                            type="text"
+                            id="bookAuthor"
+                            placeholder="e.g., Paulo Coelho"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-field">
+                        <label for="bookCondition">Condition</label>
+                        <select id="bookCondition" required>
+                            <option value="">Select condition</option>
+                            <option value="Like New">Like New</option>
+                            <option value="Good">Good</option>
+                            <option value="Fair">Fair</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="bookCoverUrl">Cover Image URL (optional)</label>
+                        <input
+                            type="url"
+                            id="bookCoverUrl"
+                            placeholder="https://covers.openlibrary.org/..."
+                        >
+                    </div>
+
+                    <button type="submit" id="addBookSubmitBtn">Add Book</button>
+                </form>
+            </section>
+
+            <section class="my-listings">
+                <h2>My Listings</h2>
+                <div id="myBooksGrid" class="book-grid"></div>
+            </section>
+
+            <section class="incoming-requests">
+                <h2>Incoming Requests</h2>
+                <div id="incomingRequestsList" class="requests-list"></div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <p>SwapShelf — Share a book. Start a story.</p>
+    </footer>
+
+    <script src="sample.js"></script>
+    <script src="api.js"></script>
+    <script src="my-books.js"></script>
+</body>
+</html>

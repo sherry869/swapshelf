@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwapShelf | Campus Book Exchange</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <a href="index.html" class="logo">SwapShelf</a>
+
+        <nav class="nav-links" aria-label="Primary Navigation">
+            <a href="index.html" class="active">Browse Books</a>
+            <a href="my-books.html">My Books</a>
+            <a href="requests.html">My Requests</a>
+        </nav>
+
+        <div id="authControls" class="auth-controls"></div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <p class="eyebrow">YOUR CAMPUS BOOK EXCHANGE</p>
+            <h1>Good books deserve<br>another chapter.</h1>
+            <p class="hero-description">
+                Discover books from fellow students, exchange what you've read,
+                and find your next favourite.
+            </p>
+        </section>
+
+        <section class="browse-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">EXPLORE THE COLLECTION</p>
+                    <h2>Find your next book</h2>
+                </div>
+            </div>
+
+            <div class="search-bar">
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search by book title or author..."
+                    aria-label="Search books by title or author"
+                >
+            </div>
+
+            <div id="bookGrid" class="book-grid"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>SwapShelf — Share a book. Start a story.</p>
+    </footer>
+
+    <script src="sample.js"></script>
+    <script src="api.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

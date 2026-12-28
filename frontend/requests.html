@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Requests | SwapShelf</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <a href="index.html" class="logo">SwapShelf</a>
+
+        <nav class="nav-links" aria-label="Primary Navigation">
+            <a href="index.html">Browse Books</a>
+            <a href="my-books.html">My Books</a>
+            <a href="requests.html" class="active">My Requests</a>
+        </nav>
+
+        <div id="authControls" class="auth-controls"></div>
+    </header>
+
+    <main class="dashboard">
+        <section class="page-heading">
+            <p class="eyebrow">YOUR EXCHANGE ACTIVITY</p>
+            <h1>My Requests</h1>
+            <p>Keep track of the books you've requested from fellow students.</p>
+        </section>
+
+        <div id="requestsAuthGate" class="auth-gate-card" style="display: none;">
+            <h2>Sign in to view your requests</h2>
+            <p>Log in or register to track the status of books you've requested from other students.</p>
+            <div class="auth-gate-actions">
+                <button type="button" class="btn btn-primary" onclick="openAuthModal('login')">Log In</button>
+                <button type="button" class="btn btn-outline" onclick="openAuthModal('register')">Create Account</button>
+            </div>
+        </div>
+
+        <section id="requestsContent" class="requests-section" style="display: none;">
+            <div class="section-heading">
+                <h2>Outgoing Requests</h2>
+            </div>
+
+            <div id="requestsList" class="requests-list"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>SwapShelf — Share a book. Start a story.</p>
+    </footer>
+
+    <script src="sample.js"></script>
+    <script src="api.js"></script>
+    <script src="requests.js"></script>
+</body>
+</html>
