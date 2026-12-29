@@ -92,7 +92,9 @@ async function apiFetch(path, options = {}) {
             throw new Error("Backend server is temporarily unavailable. Please try again in a moment.");
         }
 
-        let errorMessage = (data && data.detail) || "Something went wrong. Please try again.";
+        let errorMessage =
+            (data && data.detail) ||
+            `Request failed (HTTP ${response.status}). Please try again.`;
         if (data && !data.detail && typeof data === "object") {
             const firstKey = Object.keys(data)[0];
             if (firstKey) {
@@ -205,7 +207,7 @@ function ensureAuthModal() {
                 <form id="registerForm" class="modal-form" style="display: none;">
                     <div class="form-field">
                         <label for="registerUsername">Username</label>
-                        <input type="text" id="registerUsername" placeholder="Choose a student username" required>
+                        <input type="text" id="registerUsername" placeholder="e.g., sherry_james (no spaces)" pattern="[A-Za-z0-9@.+\-_]+" title="Letters, numbers, and @ . + - _ only (no spaces)" required>
                     </div>
                     <div class="form-field">
                         <label for="registerEmail">Email Address</label>
