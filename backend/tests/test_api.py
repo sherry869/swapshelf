@@ -1,5 +1,7 @@
 import json
+import re
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import Client, TestCase
 from django.urls import reverse
 from rest_framework import status
@@ -33,6 +35,17 @@ class SwapShelfAPITests(TestCase):
         return {"HTTP_AUTHORIZATION": f"Token {token.key}"}
 
     def test_student_register_login_me_and_logout(self):
+        # Missing email should be rejected
+        missing_email_res = self.client.post(
+            reverse("auth-register"),
+            data=json.dumps({
+                "username": "diana",
+                "password": "securepassword123",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(missing_email_res.status_code, status.HTTP_400_BAD_REQUEST)
+
         register_res = self.client.post(
             reverse("auth-register"),
             data=json.dumps({
@@ -46,6 +59,7 @@ class SwapShelfAPITests(TestCase):
         register_data = register_res.json()
         self.assertIn("token", register_data)
         self.assertEqual(register_data["user"]["username"], "diana")
+        self.assertEqual(register_data["user"]["email"], "diana@campus.edu")
 
         headers = {"HTTP_AUTHORIZATION": f"Token {register_data['token']}"}
 
@@ -63,6 +77,40 @@ class SwapShelfAPITests(TestCase):
         login_res = self.client.post(
             reverse("auth-login"),
             data=json.dumps({"username": "diana", "password": "securepassword123"}),
+            content_type="application/json",
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+        self.assertIn("token", login_res.json())
+
+    def test_password_reset_via_email_flow(self):
+        res = self.client.post(
+            reverse("auth-password-reset"),
+            data=json.dumps({"email": "alice@campus.edu"}),
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+
+        body = mail.outbox[0].body
+        match = re.search(r"reset_uid=([^&\s]+)&reset_token=([^\s]+)", body)
+        self.assertIsNotNone(match)
+        uid, token = match.group(1), match.group(2)
+
+        confirm_res = self.client.post(
+            reverse("auth-password-reset-confirm"),
+            data=json.dumps({
+                "uid": uid,
+                "token": token,
+                "new_password": "newsecurepassword99",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(confirm_res.status_code, status.HTTP_200_OK)
+
+        # Log in with the new password
+        login_res = self.client.post(
+            reverse("auth-login"),
+            data=json.dumps({"username": "alice@campus.edu", "password": "newsecurepassword99"}),
             content_type="application/json",
         )
         self.assertEqual(login_res.status_code, status.HTTP_200_OK)

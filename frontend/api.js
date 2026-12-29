@@ -80,7 +80,7 @@ async function apiFetch(path, options = {}) {
         return null;
     }
 
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => null);
 
     if (!response.ok) {
         if (response.status === 401) {
@@ -88,8 +88,12 @@ async function apiFetch(path, options = {}) {
             renderAuthControls();
         }
 
-        let errorMessage = data.detail || "Something went wrong. Please try again.";
-        if (!data.detail && typeof data === "object") {
+        if (response.status >= 502 && !data) {
+            throw new Error("Backend server is temporarily unavailable. Please try again in a moment.");
+        }
+
+        let errorMessage = (data && data.detail) || "Something went wrong. Please try again.";
+        if (data && !data.detail && typeof data === "object") {
             const firstKey = Object.keys(data)[0];
             if (firstKey) {
                 const firstVal = data[firstKey];
@@ -99,7 +103,7 @@ async function apiFetch(path, options = {}) {
         throw new Error(errorMessage);
     }
 
-    return data;
+    return data || {};
 }
 
 function findCoverFallback(book) {
@@ -129,6 +133,38 @@ function buildCoverMarkup(book) {
     `;
 }
 
+const EYE_OPEN_SVG = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+`;
+
+const EYE_CLOSED_SVG = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+    </svg>
+`;
+
+function bindPasswordToggles(root = document) {
+    root.querySelectorAll(".password-toggle").forEach(btn => {
+        if (btn.dataset.bound === "true") return;
+        btn.dataset.bound = "true";
+        btn.innerHTML = EYE_OPEN_SVG;
+
+        btn.addEventListener("click", () => {
+            const input = document.getElementById(btn.dataset.target);
+            if (!input) return;
+            const isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+            btn.innerHTML = isHidden ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+            btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+        });
+    });
+}
+
 function ensureAuthModal() {
     if (document.getElementById("authModalBackdrop")) return;
 
@@ -140,21 +176,28 @@ function ensureAuthModal() {
                     <button type="button" id="authModalClose" class="modal-close" aria-label="Close modal">&times;</button>
                 </div>
 
-                <div class="modal-tabs">
+                <div id="authModalTabs" class="modal-tabs">
                     <button type="button" class="modal-tab active" data-auth-tab="login">Log In</button>
                     <button type="button" class="modal-tab" data-auth-tab="register">Register</button>
                 </div>
 
                 <div id="authFormError" class="form-error"></div>
+                <div id="authFormSuccess" class="form-success"></div>
 
                 <form id="loginForm" class="modal-form">
                     <div class="form-field">
-                        <label for="loginUsername">Username</label>
-                        <input type="text" id="loginUsername" placeholder="Enter your username" required>
+                        <label for="loginUsername">Username or Email</label>
+                        <input type="text" id="loginUsername" placeholder="Enter your username or email" required>
                     </div>
                     <div class="form-field">
                         <label for="loginPassword">Password</label>
-                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                        <div class="password-field">
+                            <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                            <button type="button" class="password-toggle" data-target="loginPassword" aria-label="Show password"></button>
+                        </div>
+                    </div>
+                    <div class="form-helper-row">
+                        <button type="button" id="openForgotPasswordBtn" class="link-button">Forgot password?</button>
                     </div>
                     <button type="submit" class="btn btn-primary">Log In</button>
                 </form>
@@ -165,14 +208,45 @@ function ensureAuthModal() {
                         <input type="text" id="registerUsername" placeholder="Choose a student username" required>
                     </div>
                     <div class="form-field">
-                        <label for="registerEmail">Campus Email (optional)</label>
-                        <input type="email" id="registerEmail" placeholder="student@university.edu">
+                        <label for="registerEmail">Email Address</label>
+                        <input type="email" id="registerEmail" placeholder="student@university.edu" required>
                     </div>
                     <div class="form-field">
                         <label for="registerPassword">Password (min 6 characters)</label>
-                        <input type="password" id="registerPassword" placeholder="Create a password" minlength="6" required>
+                        <div class="password-field">
+                            <input type="password" id="registerPassword" placeholder="Create a password" minlength="6" required>
+                            <button type="button" class="password-toggle" data-target="registerPassword" aria-label="Show password"></button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary">Create Student Account</button>
+                </form>
+
+                <form id="forgotPasswordForm" class="modal-form" style="display: none;">
+                    <p style="font-size: 13px; color: var(--muted);">
+                        Enter your registered email address and we'll send you a password reset link.
+                    </p>
+                    <div class="form-field">
+                        <label for="forgotEmail">Email Address</label>
+                        <input type="email" id="forgotEmail" placeholder="student@university.edu" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Send Reset Link</button>
+                    <div class="form-helper-row">
+                        <button type="button" id="backToLoginBtn" class="link-button">Back to Log In</button>
+                    </div>
+                </form>
+
+                <form id="resetConfirmForm" class="modal-form" style="display: none;">
+                    <p style="font-size: 13px; color: var(--muted);">
+                        Choose a new password for your SwapShelf account.
+                    </p>
+                    <div class="form-field">
+                        <label for="resetNewPassword">New Password (min 6 characters)</label>
+                        <div class="password-field">
+                            <input type="password" id="resetNewPassword" placeholder="Enter new password" minlength="6" required>
+                            <button type="button" class="password-toggle" data-target="resetNewPassword" aria-label="Show password"></button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Password</button>
                 </form>
             </div>
         </div>
@@ -182,24 +256,43 @@ function ensureAuthModal() {
 
     const backdrop = document.getElementById("authModalBackdrop");
     const closeBtn = document.getElementById("authModalClose");
+    const tabsContainer = document.getElementById("authModalTabs");
     const tabs = document.querySelectorAll("[data-auth-tab]");
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
+    const forgotPasswordForm = document.getElementById("forgotPasswordForm");
+    const resetConfirmForm = document.getElementById("resetConfirmForm");
     const errorBox = document.getElementById("authFormError");
+    const successBox = document.getElementById("authFormSuccess");
 
-    function setTab(mode) {
+    bindPasswordToggles(backdrop);
+
+    function clearMessages() {
         errorBox.classList.remove("visible");
         errorBox.textContent = "";
+        successBox.classList.remove("visible");
+        successBox.textContent = "";
+    }
+
+    function setTab(mode) {
+        clearMessages();
+        const showTabs = mode === "login" || mode === "register";
+        tabsContainer.style.display = showTabs ? "grid" : "none";
         tabs.forEach(tab => {
             tab.classList.toggle("active", tab.dataset.authTab === mode);
         });
         loginForm.style.display = mode === "login" ? "flex" : "none";
         registerForm.style.display = mode === "register" ? "flex" : "none";
+        forgotPasswordForm.style.display = mode === "forgot" ? "flex" : "none";
+        resetConfirmForm.style.display = mode === "reset-confirm" ? "flex" : "none";
     }
 
     tabs.forEach(tab => {
         tab.addEventListener("click", () => setTab(tab.dataset.authTab));
     });
+
+    document.getElementById("openForgotPasswordBtn").addEventListener("click", () => setTab("forgot"));
+    document.getElementById("backToLoginBtn").addEventListener("click", () => setTab("login"));
 
     closeBtn.addEventListener("click", () => backdrop.classList.remove("open"));
     backdrop.addEventListener("click", event => {
@@ -210,7 +303,7 @@ function ensureAuthModal() {
 
     loginForm.addEventListener("submit", async event => {
         event.preventDefault();
-        errorBox.classList.remove("visible");
+        clearMessages();
         const username = document.getElementById("loginUsername").value.trim();
         const password = document.getElementById("loginPassword").value;
 
@@ -233,7 +326,7 @@ function ensureAuthModal() {
 
     registerForm.addEventListener("submit", async event => {
         event.preventDefault();
-        errorBox.classList.remove("visible");
+        clearMessages();
         const username = document.getElementById("registerUsername").value.trim();
         const email = document.getElementById("registerEmail").value.trim();
         const password = document.getElementById("registerPassword").value;
@@ -249,6 +342,49 @@ function ensureAuthModal() {
             renderAuthControls();
             showToast(`Account created! Signed in as ${data.user.username}.`);
             document.dispatchEvent(new CustomEvent("swapshelf:auth-changed"));
+        } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.classList.add("visible");
+        }
+    });
+
+    forgotPasswordForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        clearMessages();
+        const email = document.getElementById("forgotEmail").value.trim();
+
+        try {
+            const data = await apiFetch("/auth/password-reset/", {
+                method: "POST",
+                body: JSON.stringify({ email }),
+            });
+            successBox.textContent = data.detail || "Password reset link sent! Check your inbox.";
+            successBox.classList.add("visible");
+            forgotPasswordForm.reset();
+        } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.classList.add("visible");
+        }
+    });
+
+    resetConfirmForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        clearMessages();
+        const params = new URLSearchParams(window.location.search);
+        const uid = params.get("reset_uid");
+        const token = params.get("reset_token");
+        const newPassword = document.getElementById("resetNewPassword").value;
+
+        try {
+            const data = await apiFetch("/auth/password-reset/confirm/", {
+                method: "POST",
+                body: JSON.stringify({ uid, token, new_password: newPassword }),
+            });
+            resetConfirmForm.reset();
+            window.history.replaceState({}, document.title, window.location.pathname);
+            setTab("login");
+            successBox.textContent = data.detail || "Password updated! Please log in.";
+            successBox.classList.add("visible");
         } catch (err) {
             errorBox.textContent = err.message;
             errorBox.classList.add("visible");
@@ -302,4 +438,9 @@ function renderAuthControls() {
 document.addEventListener("DOMContentLoaded", () => {
     ensureAuthModal();
     renderAuthControls();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reset_uid") && params.get("reset_token")) {
+        openAuthModal("reset-confirm");
+    }
 });
